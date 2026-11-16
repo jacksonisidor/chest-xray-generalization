@@ -10,3 +10,15 @@ target data is needed, and how well each model's predicted probabilities hold up
 when disease rates differ between hospitals.
 
 We use three public datasets: NIH ChestX-ray14, CheXpert, and PadChest.
+
+## Layout
+
+```
+chest-xray-generalization/
+├── README.md
+├── requirements.txt
+├── src/            shared code (data loading, model, metrics)
+├── experiments/    training scripts, run with `python -m experiments.<name>`
+├── notebooks/      exploration and figures
+└── results/        metrics tables, figures, and per-run predictions
+```
