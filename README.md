@@ -17,6 +17,7 @@ We use three public datasets: NIH ChestX-ray14, CheXpert, and PadChest.
 python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
+export XRAY_DATA_ROOT=/path/to/data   # folder with the images (layout in src/data.py)
 ```
 
 ## Layout
@@ -25,6 +26,7 @@ pip install -r requirements.txt
 chest-xray-generalization/
 ├── README.md
 ├── requirements.txt
+├── docs/decisions/ choices we've made and why
 ├── src/            shared code (data loading, model, metrics)
 ├── experiments/    training scripts, run with `python -m experiments.<name>`
 ├── notebooks/      exploration and figures
