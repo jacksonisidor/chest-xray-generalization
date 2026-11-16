@@ -11,6 +11,14 @@ when disease rates differ between hospitals.
 
 We use three public datasets: NIH ChestX-ray14, CheXpert, and PadChest.
 
+## Setup
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+```
+
 ## Layout
 
 ```
