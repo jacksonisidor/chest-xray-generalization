@@ -51,6 +51,35 @@ larger ones (the 100-image sample is inside the 500-image sample). When results 
 as the sample grows, that comes from the extra data, not from drawing a luckier set of
 images.
 
+## Images are stored already resized to 224x224
+
+Every model we use takes 224x224 images, and the full-size originals are about 1.5 TB
+(PadChest alone is 1 TB). So we cropped and resized every image once
+(`scripts/prepare_data.py`) and keep only the small versions, about 20 GB.
+
+This is the same crop and resize the loader does, so a resized image gives the same model
+input as the original, apart from rounding: at most half a gray level out of 255 for NIH,
+far less for PadChest (16-bit), and about 1.5 for CheXpert (saved as JPEG at full quality).
+One detail mattered: resizing blends padding into the edge pixels, and torchxrayvision pads
+with mid-gray, so we do too. Padding with black visibly darkened the outermost pixels.
+
+The cost: using a larger image size later would mean downloading everything again.
+
+## CheXpert: the full version, resized by us
+
+torchxrayvision's CheXpert label file is written for CheXpert-small (11 GB), which Stanford
+no longer offers. We downloaded the full-size version (471 GB) and resized it ourselves.
+The file names match the label file. Starting from the full-size originals is, if
+anything, slightly better than starting from CheXpert-small's already-reduced images.
+
+## 33 PadChest images are corrupt in the original files
+
+33 of PadChest's 160,861 images can't be read in BIMCV's own files (truncated or broken
+PNGs), so they're not in our bucket. torchxrayvision already skips 21 of them. The other
+12 aren't PA images, so they don't affect us while we use PA only. If we add other views,
+`src/data.py` needs to skip those 12 as well (they're listed in the bucket's
+`logs/pc_pipeline.log`).
+
 ## Diseases: Effusion, Cardiomegaly, Pneumonia (Open)
 
 A placeholder so the code runs. Effusion and Cardiomegaly are labeled fairly

@@ -3,8 +3,11 @@
 Set XRAY_DATA_ROOT to the folder holding the images, laid out as:
 
     nih/images/     NIH ChestX-ray14 PNGs
-    chex/           CheXpert-v1.0-small (contains train/ and valid/)
+    chex/           CheXpert JPGs (contains train/ and valid/)
     pc/images/      PadChest PNGs
+
+This is the layout of our bucket (see the README), where the images are already resized to
+224x224. Full-size originals in the same layout load the same way.
 
 The label files for all three datasets ship with torchxrayvision, so only images are needed.
 """
