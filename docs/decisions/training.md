@@ -17,8 +17,9 @@ and CheXpert as targets. Experiment 1 showed the test hospital matters as much a
 so a strategy that wins only at PadChest might just be a PadChest quirk.
 
 The cost: the runs that train on all the source data get bigger with each target (about
-67k images for PadChest, 84k for NIH, 111k for CheXpert). If compute is short, the
-data-needed curves (Experiment 3) stay PadChest-only.
+67k images for PadChest, 84k for NIH, 111k for CheXpert). Experiment 3 doesn't train on
+all the source data again (see below), so its curves can cover all three targets too, as
+Kaggle quota allows.
 
 ## Training runs on Kaggle, with images copied from our bucket
 
@@ -71,3 +72,23 @@ Experiment 2 compares the strategies at one target sample size, 1,000 images (ab
 of PadChest's training images). Results with so few images depend on which images were
 drawn, so we repeat every strategy that uses target data with 3 different samples.
 Source-only uses no target images, so it's trained once per target.
+
+## Data-needed curves: 100 to all target images, without combined
+
+Experiment 3 repeats the strategies that use target data at sample sizes of 100, 300, 1,000,
+3,000, 10,000, and all of the target's training split. PadChest goes first; NIH and
+CheXpert follow if Kaggle quota is left after Experiment 4. The 1,000 point is Experiment 2's. Sizes are evenly spaced on a log scale, since the interesting changes
+happen at small sizes. Every size uses the same 3 seeds as Experiment 2, so each seed's
+samples are nested and a curve shows the effect of adding images, not of drawing new ones.
+"All" is run once: every seed would get the same images.
+
+Fine-tuning starts from Experiment 2's source_only model for that target rather than training
+a new one, which would cost about an hour per target and give the same kind of model.
+
+Combined is left out: each run trains on all the source data again, about an hour per point,
+and at 1,000 images it beat fine-tuning only on Cardiomegaly at NIH and CheXpert, by about
+0.01 AUROC. The cost is that we can't say
+whether pooling catches up with fine-tuning at larger sizes.
+
+We keep testing every model on all three test sets, as in Experiment 2. It's about a third
+of the compute, but predictions can't be made after the bucket shuts down.

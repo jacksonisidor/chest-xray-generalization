@@ -24,6 +24,10 @@ Writes to results/strategies/<target>/:
     predictions/<run>_on_<test>.csv       one row per test image: patient, labels, probabilities
     metrics.csv                           one row per run, test set, and disease
 
+Experiment 3 (how much target data is needed) runs this once per sample size with --n, and
+with --source-model pointing at this experiment's source_only weights, so they aren't
+trained again.
+
 A run is a strategy and seed, e.g. finetune_s0 (source_only has no seed). Saved models and
 predictions are reused, so an interrupted run picks up where it stopped, and rerunning only
 recomputes the metrics.
@@ -113,6 +117,8 @@ def main():
     parser.add_argument("--seeds", type=int, nargs="+", default=[0, 1, 2], help="one target sample per seed")
     parser.add_argument("--strategies", nargs="+", default=STRATEGIES, choices=STRATEGIES)
     parser.add_argument("--out", type=Path, help="where to write results (default results/strategies/<target>)")
+    parser.add_argument("--source-model", type=Path,
+                        help="fine-tune from these source_only weights instead of training source_only here")
     parser.add_argument("--n-boot", type=int, default=1000, help="bootstrap resamples for target-test confidence intervals")
     parser.add_argument("--workers", type=int, default=4, help="processes loading images")
     parser.add_argument("--limit", type=int, help="use only the first N images of every split (quick checks)")
@@ -133,10 +139,15 @@ def main():
 
     # source_only first: both fine-tuning strategies start from it
     order = sorted(args.strategies, key=lambda s: s != "source_only")
-    needs_source = {"finetune", "finetune_mix"} & set(order)
-    if needs_source and "source_only" not in order:
-        order.insert(0, "source_only")
-    source_model_path = out / "models" / "source_only.pt"
+    if args.source_model:
+        if "source_only" in order:
+            parser.error("--source-model replaces training source_only, so leave it out of --strategies")
+        source_model_path = args.source_model
+    else:
+        needs_source = {"finetune", "finetune_mix"} & set(order)
+        if needs_source and "source_only" not in order:
+            order.insert(0, "source_only")
+        source_model_path = out / "models" / "source_only.pt"
 
     runs = []
     for strategy in order:
