@@ -28,6 +28,9 @@ Experiment 3 (how much target data is needed) runs this once per sample size wit
 with --source-model pointing at this experiment's source_only weights, so they aren't
 trained again.
 
+Experiment 4 (does the pretraining data's size or diversity matter) narrows what source_only
+trains on with --sources and --source-size, then fine-tunes from it as usual.
+
 A run is a strategy and seed, e.g. finetune_s0 (source_only has no seed). Saved models and
 predictions are reused, so an interrupted run picks up where it stopped, and rerunning only
 recomputes the metrics.
@@ -89,6 +92,19 @@ def fit(strategy, seed, target, sources, args, source_model_path):
     raise ValueError(f"Unknown strategy {strategy!r}, expected one of {STRATEGIES}")
 
 
+def sample_sources(train_sets, size, seed=0):
+    """A random `size` images from the pooled (dataset, indices) pairs, kept as such pairs.
+
+    Images are drawn from the pool as a whole, so each source keeps about its share and the
+    mix of hospitals matches the full sources.
+    """
+    owner = np.concatenate([np.full(len(i), k) for k, (_, i) in enumerate(train_sets)])
+    position = np.concatenate([np.arange(len(i)) for _, i in train_sets])
+    chosen = np.random.default_rng(seed).permutation(len(owner))[:size]
+    return [(d, np.sort(np.asarray(i)[position[chosen][owner[chosen] == k]]))
+            for k, (d, i) in enumerate(train_sets)]
+
+
 def load_model(path):
     net = train.build_model(pretrained=False)
     net.load_state_dict(torch.load(path, map_location="cpu"))
@@ -119,6 +135,10 @@ def main():
     parser.add_argument("--out", type=Path, help="where to write results (default results/strategies/<target>)")
     parser.add_argument("--source-model", type=Path,
                         help="fine-tune from these source_only weights instead of training source_only here")
+    parser.add_argument("--sources", nargs="+", choices=data.DATASETS,
+                        help="hospitals source_only trains on (default: every one except the target)")
+    parser.add_argument("--source-size", type=int,
+                        help="train source_only on a random sample of this many of the sources' pooled training images")
     parser.add_argument("--n-boot", type=int, default=1000, help="bootstrap resamples for target-test confidence intervals")
     parser.add_argument("--workers", type=int, default=4, help="processes loading images")
     parser.add_argument("--limit", type=int, help="use only the first N images of every split (quick checks)")
@@ -130,12 +150,17 @@ def main():
 
     datasets, splits = load_data(args.limit)
     target_ds = datasets[args.target]
-    source_names = [d for d in data.DATASETS if d != args.target]
+    source_names = args.sources or [d for d in data.DATASETS if d != args.target]
+    if args.target in source_names:
+        parser.error("the target can't also be a source")
     sources = {
         "train": [(datasets[s], splits[s]["train"]) for s in source_names],
         "val": [(datasets[s], splits[s]["val"]) for s in source_names],
     }
-    print(f"target {args.target}, sources {source_names}")
+    if args.source_size:
+        sources["train"] = sample_sources(sources["train"], args.source_size)
+    counts = ", ".join(f"{s} {len(i)}" for s, (_, i) in zip(source_names, sources["train"]))
+    print(f"target {args.target}, source training images: {counts}")
 
     # source_only first: both fine-tuning strategies start from it
     order = sorted(args.strategies, key=lambda s: s != "source_only")

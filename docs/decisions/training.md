@@ -92,3 +92,26 @@ whether pooling catches up with fine-tuning at larger sizes.
 
 We keep testing every model on all three test sets, as in Experiment 2. It's about a third
 of the compute, but predictions can't be made after the bucket shuts down.
+
+## Pretraining data: 20,000 images from one hospital or both
+
+Experiment 4 asks whether the size or the diversity of the pretraining data matters, with
+PadChest as the target. Each pretraining set is used to train source_only from ImageNet
+weights, which is then fine-tuned on Experiment 2's three 1,000-image target samples:
+
+- **NIH only, CheXpert only, and both, at 20,000 images each**: one hospital against two at
+  the same size. 20,000 is about as many as CheXpert alone has (20,545 PA training images).
+- **Both at 20,000 against both at all 67,904** (Experiment 2's source_only): the same data at
+  different sizes. The 20,000 are drawn at random from the pooled sources, so they keep the
+  full set's mix of about 70% NIH and 30% CheXpert, and only the size changes.
+
+Each model is scored on PadChest both before and after fine-tuning. Before, it shows what
+pretraining alone gives; after, it shows what's left of the difference once target data is
+used. We use plain fine-tuning only: fine-tuning with mixed batches would bring the
+pretraining data back in.
+
+The cost: the single-hospital sets also differ in disease rates (Effusion is 29% of
+CheXpert's training images, 10% of NIH's, and 4% of PadChest's), so differences before
+fine-tuning partly reflect calibration rather than diversity. Each pretraining set is also
+trained only once, so the 3 seeds measure variation from the target sample, not from
+pretraining.
