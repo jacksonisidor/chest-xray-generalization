@@ -29,11 +29,13 @@ def client(workers):
     """A storage client that keeps one open connection per download thread.
 
     The default keeps 10, so with more threads it keeps opening and dropping connections
-    (the "Connection pool is full" warnings).
+    (the "Connection pool is full" warnings). Downloads and sign-ins use separate
+    connections, and at the start every thread signs in at once, so both get the limit.
     """
     c = storage.Client(project=PROJECT)
     adapter = requests.adapters.HTTPAdapter(pool_connections=workers, pool_maxsize=workers)
     c._http.mount("https://", adapter)
+    c._http._auth_request.session.mount("https://", adapter)
     return c
 
 
