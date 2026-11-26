@@ -11,6 +11,7 @@ This is the layout of our bucket (see the README), where the images are already 
 
 The label files for all three datasets ship with torchxrayvision, so only images are needed.
 """
+import hashlib
 import os
 from pathlib import Path
 
@@ -40,16 +41,16 @@ def load_dataset(name, views=["PA"], transform=TRANSFORM, chexpert_blank_as_nega
     CheXpert leaves a disease blank when the report doesn't mention it. torchxrayvision treats
     blank as unknown; by default we treat it as negative (see docs/decisions/data.md).
     """
-    root = DATA_ROOT / name
+    folder = image_folders().get(name)
     # torchxrayvision keeps one image per patient by default; we keep them all and split by patient
     options = dict(views=views, transform=transform, unique_patients=False)
 
     if name == "nih":
-        dataset = xrv.datasets.NIH_Dataset(imgpath=root / "images", **options)
+        dataset = xrv.datasets.NIH_Dataset(imgpath=folder, **options)
     elif name == "chex":
-        dataset = xrv.datasets.CheX_Dataset(imgpath=root, **options)
+        dataset = xrv.datasets.CheX_Dataset(imgpath=folder, **options)
     elif name == "pc":
-        dataset = xrv.datasets.PC_Dataset(imgpath=root / "images", **options)
+        dataset = xrv.datasets.PC_Dataset(imgpath=folder, **options)
     else:
         raise ValueError(f"Unknown dataset {name!r}, expected one of {DATASETS}")
 
@@ -58,6 +59,28 @@ def load_dataset(name, views=["PA"], transform=TRANSFORM, chexpert_blank_as_nega
         _chexpert_blank_as_negative(dataset)
     dataset.name = name
     return dataset
+
+
+def image_files(dataset):
+    """Each image's file path relative to DATA_ROOT, in the same order as dataset.labels.
+
+    Matches how torchxrayvision finds the files, e.g. nih/images/00000001_000.png or
+    chex/train/patient00001/study1/view1_frontal.jpg.
+    """
+    if dataset.name == "nih":
+        return ("nih/images/" + dataset.csv["Image Index"]).to_numpy()
+    if dataset.name == "pc":
+        return ("pc/images/" + dataset.csv["ImageID"]).to_numpy()
+    if dataset.name == "chex":
+        # The label file's paths start with the name of the folder Stanford shipped
+        paths = dataset.csv["Path"].str.replace("CheXpert-v1.0-small/", "").str.replace("CheXpert-v1.0/", "")
+        return ("chex/" + paths).to_numpy()
+    raise ValueError(f"Unknown dataset {dataset.name!r}, expected one of {DATASETS}")
+
+
+def image_folders():
+    """The folders torchxrayvision needs to exist before it will load a dataset."""
+    return {"nih": DATA_ROOT / "nih" / "images", "chex": DATA_ROOT / "chex", "pc": DATA_ROOT / "pc" / "images"}
 
 
 def _chexpert_blank_as_negative(dataset):
@@ -118,6 +141,25 @@ def sample_target(train_indices, n, seed=0):
     rng = np.random.default_rng(seed)
     order = rng.permutation(train_indices)
     return np.sort(order[:n])
+
+
+def split_sample(dataset, indices, val_fraction=0.2, seed=0):
+    """Split a target sample into training and validation images, by patient.
+
+    The target sample is all the target data a strategy gets, so its validation images come
+    out of it (see docs/decisions/training.md). Each patient's side is fixed by their ID and
+    the seed, not by who else is in the sample, so for nested samples the smaller sample's
+    training and validation images stay inside the larger one's.
+    """
+    indices = np.asarray(indices)
+    patients = dataset.csv["patientid"].to_numpy()[indices]
+    to_val = np.array([_unit_hash(f"{seed}:{p}") < val_fraction for p in patients], dtype=bool)
+    return {"train": indices[~to_val], "val": indices[to_val]}
+
+
+def _unit_hash(text):
+    """A number in [0, 1) fixed by `text`, the same in every run (unlike Python's hash())."""
+    return int(hashlib.sha256(text.encode()).hexdigest()[:15], 16) / 16**15
 
 
 def prevalence(dataset, indices=None):
