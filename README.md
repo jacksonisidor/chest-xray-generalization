@@ -33,7 +33,9 @@ export XRAY_DATA_ROOT=data
 This needs access to the `phys240-xray` Google Cloud project. Each of us must also accept
 the CheXpert (Stanford AIMI) and PadChest (BIMCV) data use agreements ourselves. Neither
 allows sharing the images outside our group, so don't upload them anywhere else (Kaggle,
-public drives, etc.).
+public drives, etc.). The one exception is training on Kaggle: a notebook may copy images
+from the bucket into its temporary session storage, which is deleted when the session ends
+(see `docs/decisions/training.md`).
 
 `scripts/prepare_data.py` is how the bucket's images were made from the original downloads.
 

@@ -1,0 +1,73 @@
+# Training decisions
+
+Choices about how we train our own models (Experiments 2 and 3). Items marked **Open**
+still need to be settled.
+
+## PadChest is the first target site, and we rotate to the others
+
+Experiment 2 treats one dataset as the "new hospital", with only a limited sample of its
+training data, and the other two as the sources. We start with PadChest: it's a Spanish
+hospital while both sources are American, which is the "different country" situation the
+project asks about. It also has the largest test set and a physician-labeled subset.
+Outside models do much worse there on Pneumonia (AUROC 0.65 vs 0.84 for its own model),
+so there's room for target data to help.
+
+The code takes the target as a setting, and we plan to repeat the main comparison with NIH
+and CheXpert as targets. Experiment 1 showed the test hospital matters as much as the model,
+so a strategy that wins only at PadChest might just be a PadChest quirk.
+
+The cost: the runs that train on all the source data get bigger with each target (about
+67k images for PadChest, 84k for NIH, 111k for CheXpert). If compute is short, the
+data-needed curves (Experiment 3) stay PadChest-only.
+
+## Training runs on Kaggle, with images copied from our bucket
+
+Our Google Cloud free trial gets no GPUs, so we train on Kaggle's free GPUs (30 hours a
+week). Each notebook session copies just the images it needs from our private bucket into
+its own temporary storage, and they're deleted when the session ends. We never put the
+images in a Kaggle dataset, which would be sharing them. Only model weights, predictions,
+and metrics are saved.
+
+The cost: this only works while the bucket is up. The free trial ends December 10, 2026,
+so training has to finish by then or the images need a new home.
+
+## Every strategy starts from the same ImageNet DenseNet121
+
+All models are DenseNet121, the architecture of the Experiment 1 models, starting from
+weights pretrained on ImageNet (everyday photos, no X-rays). Starting from random weights
+would make target-only training on a few hundred images hopeless, and ImageNet is the
+usual starting point. torchxrayvision's X-ray-trained weights are out: they've already
+seen all three of our datasets, including the target.
+
+Because every strategy starts from the same weights, differences between them come only
+from the X-ray data each one trains on.
+
+## One model predicts all three diseases, with no reweighting
+
+Each model has three outputs, one per disease, trained together. Unknown labels are left
+out of the loss disease by disease, just as they're left out of the metrics.
+
+We don't upweight the rare positive cases, a common trick for imbalanced data. It pushes
+the predicted probabilities up, so the model would over-predict by design, and calibration
+is one of the things we're measuring.
+
+## The target sample includes its own validation images
+
+A strategy may only use data a real new hospital would have. If the target sample is
+1,000 images, those 1,000 are all the target data there is: 80% for training and 20%
+(split by patient) for deciding when to stop training. Using the target's full validation
+split instead would quietly give every strategy about 9,000 more target images.
+
+Strategies that use target data stop based on that small target validation piece.
+Source-only has no target data, so it stops based on the sources' validation splits.
+
+We stop based on validation loss, not AUROC: a validation piece of 20 images may have no
+Pneumonia cases at all, which makes AUROC undefined. Loss is always defined, and it also
+penalizes bad calibration.
+
+## Main comparison: 1,000 target images, 3 samples (Open)
+
+Experiment 2 compares the strategies at one target sample size, 1,000 images (about 1.5%
+of PadChest's training images). Results with so few images depend on which images were
+drawn, so we repeat every strategy that uses target data with 3 different samples.
+Source-only uses no target images, so it's trained once per target.
