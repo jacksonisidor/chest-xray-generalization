@@ -22,7 +22,7 @@ DATA_ROOT = Path(os.environ.get("XRAY_DATA_ROOT", "data"))
 
 DATASETS = ["nih", "chex", "pc"]
 
-# Placeholder until we pick the final set
+# Why these three: docs/decisions/data.md
 DISEASES = ["Effusion", "Cardiomegaly", "Pneumonia"]
 
 # Crop to a square and resize to 224x224, the input size of torchxrayvision's models

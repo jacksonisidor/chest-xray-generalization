@@ -41,6 +41,15 @@ Error bars come from bootstrapping: resample the test set 1,000 times and take t
 patient aren't independent. Resampling images makes the intervals look tighter than they
 really are (about half as wide in a test with 4 images per patient).
 
+## Pretrained models score optimistically on their own hospital
+
+torchxrayvision trained each pretrained model on its own random split of that hospital's
+data, which we can't recover. So when a model is tested on its own hospital, some of our
+test images were probably in its training data. Those scores (`same_site` in the
+Experiment 1 results) are best cases, and the drop when moving to another hospital is an
+upper bound. Scores on other hospitals aren't affected, and models we train ourselves use
+our split, so they don't have this problem.
+
 ## No accuracy, sensitivity, or specificity for now
 
 These need a cutoff ("positive if above X"), and choosing it is its own decision. The

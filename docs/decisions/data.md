@@ -80,11 +80,15 @@ PNGs), so they're not in our bucket. torchxrayvision already skips 21 of them. T
 `src/data.py` needs to skip those 12 as well (they're listed in the bucket's
 `logs/pc_pipeline.log`).
 
-## Diseases: Effusion, Cardiomegaly, Pneumonia (Open)
+## Diseases: Effusion, Cardiomegaly, Pneumonia
 
-A placeholder so the code runs. Effusion and Cardiomegaly are labeled fairly
-consistently across all three datasets. Pneumonia is the assignment's example but is
-rare (under 1% of NIH's PA images), so its results will be noisy.
+Effusion and Cardiomegaly are labeled fairly consistently across all three datasets.
+Pneumonia is rare (about 1% of NIH's PA images, 3-4% in the others) and labeled less
+consistently, and in Experiment 1 models were close to chance on it at other hospitals.
+
+We keep Pneumonia on purpose as the rare, hard case: rare diseases are where calibration
+matters most, and inconsistent labels between hospitals are part of the generalization
+problem we're studying. Its results are noisier, with wider confidence intervals.
 
 ## PadChest test set: physician-labeled images only? (Open)
 
