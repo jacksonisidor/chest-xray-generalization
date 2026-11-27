@@ -1,16 +1,33 @@
 """Experiment 5: can a small labeled sample from a new hospital fix a model's probabilities there?
 
-Uses Experiment 1's saved predictions (each pretrained model on every test set), so it needs
-no images or GPU. Each test set is split by patient into a calibration pool (30% of its
-patients) and an evaluation set (the other 70%). From the pool we draw nested calibration
-samples (50 to 1,000 images, 20 draws), fit every method in src/calibration.py on each
-sample, and score the corrected probabilities on the evaluation set.
+Works from saved test-set predictions, so it needs no images or GPU. Each test set is split
+by patient into a calibration pool (30% of its patients) and an evaluation set (the other
+70%). From the pool we draw nested calibration samples (50 to 1,000 images, 20 draws), fit
+every method in src/calibration.py on each sample, and score the corrected probabilities on
+the evaluation set.
+
+Experiment 1's pretrained models, on every test set:
 
     python -m experiments.calibration
 
-Run python -m experiments.cross_site first if results/cross_site/predictions/ is missing.
+Experiment 2's models, on the target hospital's test set (PadChest here):
 
-Writes to results/calibration/:
+    python -m experiments.calibration --predictions results/strategies/pc/predictions \\
+        --tests pc --out results/calibration/strategies/pc
+
+(likewise nih and chex), and Experiment 3's models at each target sample size, e.g. n100:
+
+    python -m experiments.calibration --predictions results/data_needed/pc/n100/predictions \\
+        --tests pc --out results/calibration/data_needed/pc/n100
+
+notebooks/calibration.ipynb reads all of these.
+
+Every predictions file for a test set, <model>_on_<test>.csv, is used unless --models picks
+some. The split and samples depend only on the test set and the seeds, so both commands use
+the same evaluation set and the same samples for a test set, and their results compare
+directly.
+
+Writes to --out (default results/calibration/cross_site/):
     split.csv     every test image and the part it's in: "pool" or "eval"
     samples.csv   the calibration samples: one row per image and draw, with first_size, the
                   smallest sample size it's in. The sample of size n for a draw is the rows
@@ -33,11 +50,17 @@ import pandas as pd
 from src import calibration, data, metrics
 
 
+def find_models(folder, test):
+    """Names of the models with predictions on `test` in `folder`, from files named <model>_on_<test>.csv."""
+    suffix = f"_on_{test}.csv"
+    return sorted(path.name[:-len(suffix)] for path in Path(folder).glob(f"*{suffix}"))
+
+
 def load_predictions(folder, model, test):
-    """Experiment 1's predictions for one model on one test set."""
+    """One model's saved predictions on one test set."""
     path = Path(folder) / f"{model}_on_{test}.csv"
     if not path.exists():
-        raise FileNotFoundError(f"{path} not found; run python -m experiments.cross_site first")
+        raise FileNotFoundError(f"{path} not found; run the experiment that makes it first")
     return pd.read_csv(path, dtype={"patient": str})  # keep IDs as text: some are too long for numbers
 
 
@@ -67,8 +90,8 @@ def score(labels, probs, disease):
 def fit_and_score(cal_scores, cal_labels, eval_scores, eval_labels, disease, rate, methods):
     """Fit each method on one calibration sample, apply it to the evaluation set, and score it.
 
-    This is the part that doesn't care where the predictions came from: the calibration sample
-    can be part of the test set (as here) or, later, Experiment 2's target sample.
+    This is the part that doesn't care where the predictions came from, so a calibration
+    sample from somewhere else (e.g. a model's own target training sample) can be swapped in.
     """
     rows = []
     for method in methods:
@@ -84,17 +107,19 @@ def fit_and_score(cal_scores, cal_labels, eval_scores, eval_labels, disease, rat
     return rows
 
 
-def run_test_set(test, folder, sizes, draws, pool_fraction, seed):
+def run_test_set(test, folder, models, sizes, draws, pool_fraction, seed):
     """All models and diseases on one test set. Returns (split, samples, metrics) tables."""
-    tables = {model: load_predictions(folder, model, test) for model in data.DATASETS}
-    first = tables[data.DATASETS[0]]
+    tables = {model: load_predictions(folder, model, test) for model in models}
+    first = tables[models[0]]
     for model, table in tables.items():
         if not (table["index"].to_numpy() == first["index"].to_numpy()).all():
-            raise ValueError(f"{model}_on_{test}.csv lists different images from the other models")
+            raise ValueError(f"{model}_on_{test}.csv lists different images from {models[0]}_on_{test}.csv")
 
     patients = first["patient"].to_numpy()
     in_pool = split_pool(patients, pool_fraction, seed)
     pool, evaluation = np.flatnonzero(in_pool), np.flatnonzero(~in_pool)
+    if len(pool) < max(sizes):
+        raise ValueError(f"{test}: pool has {len(pool)} images, fewer than the largest sample ({max(sizes)})")
     samples = draw_samples(pool, sizes, draws)
 
     split = pd.DataFrame({"test": test, "index": first["index"], "patient": patients,
@@ -135,8 +160,12 @@ def run_test_set(test, folder, sizes, draws, pool_fraction, seed):
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--predictions", type=Path, default=Path("results/cross_site/predictions"),
-                        help="Experiment 1's predictions")
-    parser.add_argument("--out", type=Path, default=Path("results/calibration"), help="where to write results")
+                        help="folder of <model>_on_<test>.csv prediction files")
+    parser.add_argument("--models", nargs="+", help="models to use (default: every one with predictions)")
+    parser.add_argument("--tests", nargs="+", default=data.DATASETS, choices=data.DATASETS,
+                        help="test sets to recalibrate on")
+    parser.add_argument("--out", type=Path, default=Path("results/calibration/cross_site"),
+                        help="where to write results")
     parser.add_argument("--sizes", type=int, nargs="+", default=[50, 100, 250, 500, 1000],
                         help="calibration sample sizes, in images")
     parser.add_argument("--draws", type=int, default=20, help="random samples per size")
@@ -147,13 +176,14 @@ def main():
     sizes = sorted(args.sizes)
 
     splits, samples, results = [], [], []
-    for test in data.DATASETS:
-        split, sample_rows, result = run_test_set(test, args.predictions, sizes, args.draws,
+    for test in args.tests:
+        models = args.models or find_models(args.predictions, test)
+        if not models:
+            raise FileNotFoundError(f"No *_on_{test}.csv files in {args.predictions}")
+        split, sample_rows, result = run_test_set(test, args.predictions, models, sizes, args.draws,
                                                   args.pool_fraction, args.seed)
         n_pool = (split["part"] == "pool").sum()
-        if n_pool < sizes[-1]:
-            raise ValueError(f"{test}: pool has {n_pool} images, fewer than the largest sample ({sizes[-1]})")
-        print(f"{test}: {n_pool} pool images, {len(split) - n_pool} evaluation images")
+        print(f"{test}: {len(models)} models, {n_pool} pool images, {len(split) - n_pool} evaluation images")
         splits.append(split)
         samples.append(sample_rows)
         results.append(result)
@@ -164,11 +194,12 @@ def main():
     results = pd.concat(results, ignore_index=True)
     results.to_csv(args.out / "metrics.csv", index=False)
 
-    # Median over draws, then over the 27 model/test/disease cases
-    per_case = results.groupby(["model", "test", "disease", "method", "n_cal"])["ece_quantile"].median()
-    summary = per_case.groupby(["method", "n_cal"]).median().unstack("n_cal")
-    print("\nECE (equal-count bins), median across cases and draws; columns: calibration images")
-    print(summary.reindex(calibration.METHODS).round(3).to_string())
+    # ECE (equal-count bins), median over draws: no correction vs each method at the largest sample
+    largest = results[results["n_cal"].isin([0, sizes[-1]])]
+    per_case = largest.groupby(["disease", "test", "model", "method"], sort=False)["ece_quantile"].median()
+    for disease, table in per_case.groupby(level="disease", sort=False):
+        print(f"\n{disease}: ECE (equal-count bins), median over draws; {sizes[-1]} calibration images")
+        print(table.droplevel("disease").unstack("method")[calibration.METHODS].round(3).to_string())
     print(f"\nWrote {args.out}/metrics.csv, split.csv, samples.csv")
 
 

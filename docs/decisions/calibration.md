@@ -42,7 +42,8 @@ test data.
 
 The cost: the evaluation set is 70% of each test set, so uncorrected scores differ slightly
 from Experiment 1's. Always compare a method with `none` on the same evaluation set (the
-`none` rows in `results/calibration/metrics.csv`), not with Experiment 1's numbers.
+`none` rows in each `metrics.csv` under `results/calibration/`), not with Experiment 1's or
+Experiment 2's own numbers.
 
 ## Sample sizes 50 to 1,000, nested, 20 draws
 
@@ -52,8 +53,8 @@ drawn as images rather than patients, using the same `sample_target()`. Each siz
 times with different seeds, since fitting takes seconds. The pool/evaluation split stays
 fixed, so draws differ only in the sample.
 
-The samples are saved in `results/calibration/samples.csv` (with the split in `split.csv`),
-so exactly which images were used is on record.
+The samples are saved in `samples.csv` (with the split in `split.csv`) next to each
+`metrics.csv`, so exactly which images were used is on record.
 
 ## Rate matching uses the pool's disease rate
 
@@ -76,24 +77,38 @@ the sample's images (their predictions, not their labels).
   ranking (AUROC down to 0.5 in the worst rows). That's a real weakness of isotonic on small
   samples, so we report it rather than drop it.
 
-## Using Experiment 2's models (Open)
+## Experiments 2 and 3's models use the same split and samples
 
-The code that fits and scores (`fit_and_score()` in `experiments/calibration.py`) takes a
-calibration sample and an evaluation set without caring where they came from. For
-Experiment 2's models, the natural calibration sample is Experiment 2's own 1,000-image
-target sample, so each strategy is compared with "source-only plus recalibration" on equal
-data. That needs Experiment 2 to save each model's predictions on its target sample, not
-just on the test set.
+Experiments 2 and 3 saved their models' predictions on the test sets only, not on their
+target samples. So their models are recalibrated the same way as the pretrained ones: on the
+target hospital's test set, with the same pool, evaluation set, and samples (the split
+depends only on the test set's patients and the seed). Results are in
+`results/calibration/strategies/<target>/` (Experiment 2, all three targets) and
+`results/calibration/data_needed/pc/<size>/` (Experiment 3), and compare directly with
+`results/calibration/cross_site/` on the same test set. Each folder keeps its own copy of
+`split.csv` and `samples.csv`, so it stands on its own.
 
-Open: models that trained on the target sample have already seen 80% of it, and their
-predictions on images they trained on look better than they are. For those, recalibrate on
-the 20% validation piece only (about 200 images), and for source-only use all 1,000?
+Experiment 3 lets us ask how many target images each route needs: fine-tuning on n images,
+or source only plus a correction fit on n images (`notebooks/calibration.ipynb`, section 5).
+
+The main comparison this allows: source-only plus a correction fit on 1,000 target images,
+against strategies that trained on 1,000 target images. Both use 1,000 target images.
+
+The cost: recalibrating a strategy that already trained on its target sample gives it a
+second 1,000 target images (2,000 in all), so "fine-tuning plus recalibration" isn't on
+equal data with the other rows. Report it as what the best use of 2,000 images looks like,
+not as a like-for-like comparison.
+
+The alternative, recalibrating each model on its own target sample, would need the trained
+weights (not committed) and the images, to predict on those samples.
 
 ## Which ECE to report (Open)
 
 Both are saved: `ece` (15 equal-width bins) and `ece_quantile` (15 equal-count bins). For
 rare diseases, almost every prediction lands in the lowest equal-width bin, so `ece` is small
-even for a bad model. The summary uses `ece_quantile`. Also see `docs/decisions/evaluation.md`.
+even for a bad model. The script's summary and `notebooks/calibration.ipynb` use
+`ece_quantile`. Experiments 1 and 2's notebooks report `ece`, so the final report should
+pick one. Also see `docs/decisions/evaluation.md`.
 
 ## Uncertainty: spread across draws, for now (Open)
 
