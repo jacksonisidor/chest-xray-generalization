@@ -41,9 +41,9 @@ on a laptop in about two minutes with no images or GPU. Cohen et al. also recali
 test data.
 
 The cost: the evaluation set is 70% of each test set, so uncorrected scores differ slightly
-from Experiment 1's. Always compare a method with `none` on the same evaluation set (the
-`none` rows in each `metrics.csv` under `results/calibration/`), not with Experiment 1's or
-Experiment 2's own numbers.
+from Experiment 1's (by about 0.001 in ECE). Always compare a method with `none` on the same
+evaluation set (the `none` rows in each `metrics.csv` under `results/calibration/`), not with
+Experiment 1's or Experiment 2's own numbers.
 
 ## Sample sizes 50 to 1,000, nested, 20 draws
 
@@ -70,8 +70,8 @@ the sample's images (their predictions, not their labels).
   and none from 500 up.
 - **Perfect separation.** With 1-3 positives that the model happens to rank above every
   negative, the best fit is an infinitely steep curve. We cap `a` at 1,000 and `b` at ±30.
-  The resulting curve still pushes some probabilities to exactly 0 or 1, which creates ties and can
-  change AUROC (7 rows of ~5,400 for temperature and Platt).
+  The resulting curve still pushes some probabilities to exactly 0 or 1, which creates ties
+  and can change AUROC (7 rows of ~5,400 for temperature and Platt).
 - **Isotonic** turns predictions into a step function with as many steps as the sample
   supports. With 1-2 positives that's one or two steps, so it throws away most of the
   ranking (AUROC down to 0.5 in the worst rows). That's a real weakness of isotonic on small
@@ -102,13 +102,18 @@ not as a like-for-like comparison.
 The alternative, recalibrating each model on its own target sample, would need the trained
 weights (not committed) and the images, to predict on those samples.
 
-## Which ECE to report (Open)
+## ECE: equal-width bins, with equal-count as a check
 
-Both are saved: `ece` (15 equal-width bins) and `ece_quantile` (15 equal-count bins). For
-rare diseases, almost every prediction lands in the lowest equal-width bin, so `ece` is small
-even for a bad model. The script's summary and `notebooks/calibration.ipynb` use
-`ece_quantile`. Experiments 1 and 2's notebooks report `ece`, so the final report should
-pick one. Also see `docs/decisions/evaluation.md`.
+We report `ece` (15 equal-width bins), the version Experiments 1 and 2 report and most papers
+use, so every experiment's calibration numbers mean the same thing. Each `metrics.csv` also
+has `ece_quantile` (15 equal-count bins), and `notebooks/calibration.ipynb` (section 6)
+repeats the main results with it.
+
+The cost: for rare diseases almost every prediction lands in the lowest equal-width bin, so
+`ece` can make a model that's already close look better than it is (NIH model on NIH
+Pneumonia: 0.003 with equal-width bins, 0.008 with equal-count). The conclusions don't
+depend on the choice: the medians move by 0.004 or less, and every comparison in the
+notebook comes out the same way with either.
 
 ## Uncertainty: spread across draws, for now (Open)
 

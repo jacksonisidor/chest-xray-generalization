@@ -194,11 +194,11 @@ def main():
     results = pd.concat(results, ignore_index=True)
     results.to_csv(args.out / "metrics.csv", index=False)
 
-    # ECE (equal-count bins), median over draws: no correction vs each method at the largest sample
+    # Equal-width ECE (as in Experiments 1 and 2), median over draws: each method at the largest sample
     largest = results[results["n_cal"].isin([0, sizes[-1]])]
-    per_case = largest.groupby(["disease", "test", "model", "method"], sort=False)["ece_quantile"].median()
+    per_case = largest.groupby(["disease", "test", "model", "method"], sort=False)["ece"].median()
     for disease, table in per_case.groupby(level="disease", sort=False):
-        print(f"\n{disease}: ECE (equal-count bins), median over draws; {sizes[-1]} calibration images")
+        print(f"\n{disease}: ECE (equal-width bins), median over draws; {sizes[-1]} calibration images")
         print(table.droplevel("disease").unstack("method")[calibration.METHODS].round(3).to_string())
     print(f"\nWrote {args.out}/metrics.csv, split.csv, samples.csv")
 

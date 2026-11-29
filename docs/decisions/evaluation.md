@@ -31,8 +31,9 @@ The downside: for rare diseases, almost every prediction falls in the lowest bin
 mostly reflects that one bin. The code also supports bins with equal numbers of images
 (`strategy="quantile"`), which look across all predictions more evenly.
 
-**Revisit** once we see real results. For our rare diseases, the equal-count version may
-be the more useful one to report.
+Settled after Experiment 5: every experiment reports equal-width ECE. With equal-count bins
+the medians moved by 0.004 or less and no comparison changed, so it serves as a check
+(`notebooks/calibration.ipynb`, section 6; details in `docs/decisions/calibration.md`).
 
 ## Confidence intervals resample patients, not images
 
