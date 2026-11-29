@@ -1,6 +1,6 @@
 # Training decisions
 
-Choices about how we train our own models (Experiments 2 and 3). Items marked **Open**
+Choices about how we train our own models (Experiments 2, 3, and 4). Items marked **Open**
 still need to be settled.
 
 ## PadChest is the first target site, and we rotate to the others
@@ -18,8 +18,7 @@ so a strategy that wins only at PadChest might just be a PadChest quirk.
 
 The cost: the runs that train on all the source data get bigger with each target (about
 67k images for PadChest, 84k for NIH, 111k for CheXpert). Experiment 3 doesn't train on
-all the source data again (see below), so its curves can cover all three targets too, as
-Kaggle quota allows.
+all the source data again (see below), so its curves cover all three targets too.
 
 ## Training runs on Kaggle, with images copied from our bucket
 
@@ -76,8 +75,8 @@ Source-only uses no target images, so it's trained once per target.
 ## Data-needed curves: 100 to all target images, without combined
 
 Experiment 3 repeats the strategies that use target data at sample sizes of 100, 300, 1,000,
-3,000, 10,000, and all of the target's training split. PadChest goes first; NIH and
-CheXpert follow if Kaggle quota is left after Experiment 4. The 1,000 point is Experiment 2's. Sizes are evenly spaced on a log scale, since the interesting changes
+3,000, 10,000, and all of the target's training split, at all three targets. The 1,000
+point is Experiment 2's. Sizes are evenly spaced on a log scale, since the interesting changes
 happen at small sizes. Every size uses the same 3 seeds as Experiment 2, so each seed's
 samples are nested and a curve shows the effect of adding images, not of drawing new ones.
 "All" is run once: every seed would get the same images.
@@ -96,22 +95,28 @@ of the compute, but predictions can't be made after the bucket shuts down.
 ## Pretraining data: 20,000 images from one hospital or both
 
 Experiment 4 asks whether the size or the diversity of the pretraining data matters, with
-PadChest as the target. Each pretraining set is used to train source_only from ImageNet
-weights, which is then fine-tuned on Experiment 2's three 1,000-image target samples:
+each of the three hospitals as the target in turn. Each pretraining set is used to train
+source_only from ImageNet weights, which is then fine-tuned on Experiment 2's three
+1,000-image target samples:
 
-- **NIH only, CheXpert only, and both, at 20,000 images each**: one hospital against two at
-  the same size. 20,000 is about as many as CheXpert alone has (20,545 PA training images).
-- **Both at 20,000 against both at all 67,904** (Experiment 2's source_only): the same data at
-  different sizes. The 20,000 are drawn at random from the pooled sources, so they keep the
-  full set's mix of about 70% NIH and 30% CheXpert, and only the size changes.
+- **Each source hospital alone, and both, at 20,000 images each**: one hospital against two
+  at the same size. 20,000 is about as many as CheXpert alone has (20,545 PA training images).
+- **Both at 20,000 against both at full size** (Experiment 2's source_only: 67,904 images
+  for PadChest, 84,296 for NIH, 111,110 for CheXpert): the same data at different sizes. The
+  20,000 are drawn at random from the pooled sources, so they keep the full set's mix of
+  hospitals (about 70% NIH for PadChest, 76% PadChest for NIH, 57% PadChest for CheXpert),
+  and only the size changes.
 
-Each model is scored on PadChest both before and after fine-tuning. Before, it shows what
+Each model is scored on the target both before and after fine-tuning. Before, it shows what
 pretraining alone gives; after, it shows what's left of the difference once target data is
 used. We use plain fine-tuning only: fine-tuning with mixed batches would bring the
 pretraining data back in.
 
 The cost: the single-hospital sets also differ in disease rates (Effusion is 29% of
 CheXpert's training images, 10% of NIH's, and 4% of PadChest's), so differences before
-fine-tuning partly reflect calibration rather than diversity. Each pretraining set is also
-trained only once, so the 3 seeds measure variation from the target sample, not from
-pretraining.
+fine-tuning partly reflect calibration rather than diversity. The gap also affects
+fine-tuning: between CheXpert and PadChest, in both directions, validation loss rose on
+the first fine-tuning steps for every seed and didn't recover within the 5 checks early
+stopping allows, so those fine-tuned models are the pretrained ones unchanged. Each
+pretraining set is also trained only once, so the 3 seeds measure variation from the
+target sample, not from pretraining.
