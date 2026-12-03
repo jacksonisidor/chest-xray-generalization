@@ -84,6 +84,14 @@ samples are nested and a curve shows the effect of adding images, not of drawing
 Fine-tuning starts from Experiment 2's source_only model for that target rather than training
 a new one, which would cost about an hour per target and give the same kind of model.
 
+At 100 and 300 images, fine-tuning sometimes stops before it starts: validation loss rose on
+the first steps and didn't recover within the 5 checks early stopping allows, so the model
+kept source_only's weights unchanged. At CheXpert this happened to plain fine-tuning for every
+seed at both sizes. Elsewhere it happened to some seeds: at NIH, seed 1 at 100 images
+(both fine-tuning strategies) and at 300 (plain fine-tuning); at PadChest, seeds 0 and 1 at
+100 images (both). That's 13 of the 36 fine-tuning runs at those sizes, and none at 1,000 or
+more. Those points show source_only, not a model fine-tuned on 100 or 300 images.
+
 Combined is left out: each run trains on all the source data again, about an hour per point,
 and at 1,000 images it beat fine-tuning only on Cardiomegaly at NIH and CheXpert, by about
 0.01 AUROC. The cost is that we can't say
