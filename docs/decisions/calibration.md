@@ -83,10 +83,10 @@ Experiments 2 and 3 saved their models' predictions on the test sets only, not o
 target samples. So their models are recalibrated the same way as the pretrained ones: on the
 target hospital's test set, with the same pool, evaluation set, and samples (the split
 depends only on the test set's patients and the seed). Results are in
-`results/calibration/strategies/<target>/` (Experiment 2, all three targets) and
-`results/calibration/data_needed/pc/<size>/` (Experiment 3), and compare directly with
-`results/calibration/cross_site/` on the same test set. Each folder keeps its own copy of
-`split.csv` and `samples.csv`, so it stands on its own.
+`results/calibration/strategies/<target>/` (Experiment 2) and
+`results/calibration/data_needed/<target>/<size>/` (Experiment 3), both at all three targets,
+and compare directly with `results/calibration/cross_site/` on the same test set. Each folder
+keeps its own copy of `split.csv` and `samples.csv`, so it stands on its own.
 
 Experiment 3 lets us ask how many target images each route needs: fine-tuning on n images,
 or source only plus a correction fit on n images (`notebooks/calibration.ipynb`, section 5).

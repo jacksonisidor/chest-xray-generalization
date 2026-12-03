@@ -15,10 +15,13 @@ Experiment 2's models, on the target hospital's test set (PadChest here):
     python -m experiments.calibration --predictions results/strategies/pc/predictions \\
         --tests pc --out results/calibration/strategies/pc
 
-(likewise nih and chex), and Experiment 3's models at each target sample size, e.g. n100:
+(likewise nih and chex), and Experiment 3's models at each target and sample size, e.g.
+PadChest at n100:
 
     python -m experiments.calibration --predictions results/data_needed/pc/n100/predictions \\
         --tests pc --out results/calibration/data_needed/pc/n100
+
+(likewise the other sizes, and nih and chex).
 
 notebooks/calibration.ipynb reads all of these.
 
