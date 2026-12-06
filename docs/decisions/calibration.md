@@ -77,19 +77,22 @@ the sample's images (their predictions, not their labels).
   ranking (AUROC down to 0.5 in the worst rows). That's a real weakness of isotonic on small
   samples, so we report it rather than drop it.
 
-## Experiments 2 and 3's models use the same split and samples
+## Experiments 2, 3, and 4's models use the same split and samples
 
-Experiments 2 and 3 saved their models' predictions on the test sets only, not on their
+Experiments 2, 3, and 4 saved their models' predictions on the test sets only, not on their
 target samples. So their models are recalibrated the same way as the pretrained ones: on the
 target hospital's test set, with the same pool, evaluation set, and samples (the split
 depends only on the test set's patients and the seed). Results are in
-`results/calibration/strategies/<target>/` (Experiment 2) and
-`results/calibration/data_needed/<target>/<size>/` (Experiment 3), both at all three targets,
+`results/calibration/strategies/<target>/` (Experiment 2),
+`results/calibration/data_needed/<target>/<size>/` (Experiment 3), and
+`results/calibration/pretraining/<target>/<set>/` (Experiment 4), all at all three targets,
 and compare directly with `results/calibration/cross_site/` on the same test set. Each folder
 keeps its own copy of `split.csv` and `samples.csv`, so it stands on its own.
 
 Experiment 3 lets us ask how many target images each route needs: fine-tuning on n images,
 or source only plus a correction fit on n images (`notebooks/calibration.ipynb`, section 5).
+Experiment 4 lets us ask whether a correction removes the differences between pretraining
+sets (section 6).
 
 The main comparison this allows: source-only plus a correction fit on 1,000 target images,
 against strategies that trained on 1,000 target images. Both use 1,000 target images.
@@ -106,7 +109,7 @@ weights (not committed) and the images, to predict on those samples.
 
 We report `ece` (15 equal-width bins), the version Experiments 1 and 2 report and most papers
 use, so every experiment's calibration numbers mean the same thing. Each `metrics.csv` also
-has `ece_quantile` (15 equal-count bins), and `notebooks/calibration.ipynb` (section 6)
+has `ece_quantile` (15 equal-count bins), and `notebooks/calibration.ipynb` (section 7)
 repeats the main results with it.
 
 The cost: for rare diseases almost every prediction lands in the lowest equal-width bin, so

@@ -23,6 +23,14 @@ PadChest at n100:
 
 (likewise the other sizes, and nih and chex).
 
+Experiment 4's models, for each target and pretraining set, e.g. PadChest pretrained on 20,000
+images from both sources:
+
+    python -m experiments.calibration --predictions results/pretraining/pc/both_20k/predictions \\
+        --tests pc --out results/calibration/pretraining/pc/both_20k
+
+(likewise nih_20k and chex_20k for PadChest, and the sets for nih and chex).
+
 notebooks/calibration.ipynb reads all of these.
 
 Every predictions file for a test set, <model>_on_<test>.csv, is used unless --models picks

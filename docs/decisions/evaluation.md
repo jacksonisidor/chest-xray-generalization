@@ -33,7 +33,7 @@ mostly reflects that one bin. The code also supports bins with equal numbers of 
 
 Settled after Experiment 5: every experiment reports equal-width ECE. With equal-count bins
 the medians moved by 0.004 or less and no comparison changed, so it serves as a check
-(`notebooks/calibration.ipynb`, section 6; details in `docs/decisions/calibration.md`).
+(`notebooks/calibration.ipynb`, section 7; details in `docs/decisions/calibration.md`).
 
 ## Confidence intervals resample patients, not images
 
