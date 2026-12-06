@@ -122,9 +122,26 @@ pretraining data back in.
 
 The cost: the single-hospital sets also differ in disease rates (Effusion is 29% of
 CheXpert's training images, 10% of NIH's, and 4% of PadChest's), so differences before
-fine-tuning partly reflect calibration rather than diversity. The gap also affects
-fine-tuning: between CheXpert and PadChest, in both directions, validation loss rose on
-the first fine-tuning steps for every seed and didn't recover within the 5 checks early
-stopping allows, so those fine-tuned models are the pretrained ones unchanged. Each
-pretraining set is also trained only once, so the 3 seeds measure variation from the
-target sample, not from pretraining.
+fine-tuning partly reflect calibration rather than diversity. Each pretraining set is also
+trained only once, so the 3 seeds measure variation from the target sample, not from
+pretraining. A single-hospital set is the same at both targets that use it, and training is
+deterministic, so those two runs produced identical models: 6 distinct new pretrained
+models in all.
+
+Analysis: `notebooks/pretraining.ipynb`; calibration corrections in
+`notebooks/calibration.ipynb`, section 6.
+
+## Fine-tuning that never started in Experiment 4: reported, not rerun
+
+8 of Experiment 4's 27 fine-tuning runs kept the pretrained weights unchanged: every seed
+between CheXpert and PadChest in both directions (CheXpert 20k at PadChest, PadChest 20k at
+CheXpert), plus PadChest 20k at NIH (seed 0) and both at 20k at CheXpert (seed 2). As in
+Experiment 3, validation loss rose on the first check and didn't come back below its
+starting point within the 5 checks early stopping allows. These runs started from a worse
+fit than the others (median validation loss 0.25 against 0.18) and rose more on the first
+check. None of Experiment 2's runs, which fine-tune from all of the sources, did this.
+
+We report it as a limitation rather than rerunning with more patience or a fixed number of
+steps. Those points show the pretrained model, not a fine-tuned one, and comparisons that
+land on them partly reflect the stall. A rerun would need a change to the stopping rule that
+the other experiments didn't use, and the images (the bucket closes December 10).
