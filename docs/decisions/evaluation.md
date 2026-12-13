@@ -1,7 +1,6 @@
 # Evaluation decisions
 
-Choices about how we measure and compare models. Items marked **Open** still need to be
-settled.
+Choices about how we measure and compare models.
 
 ## Metrics we report
 
@@ -51,8 +50,8 @@ Experiment 1 results) are best cases, and the drop when moving to another hospit
 upper bound. Scores on other hospitals aren't affected, and models we train ourselves use
 our split, so they don't have this problem.
 
-## No accuracy, sensitivity, or specificity for now
+## No accuracy, sensitivity, or specificity
 
 These need a cutoff ("positive if above X"), and choosing it is its own decision. The
 assignment's example (98% accuracy by always predicting "no pneumonia") shows how
-misleading accuracy is for rare diseases. We'll add these if an experiment needs them.
+misleading accuracy is for rare diseases. No experiment needed them, so none reports them.

@@ -1,9 +1,8 @@
 # Data decisions
 
-Choices about which images and labels we use, and how we split them. Items marked
-**Open** still need to be settled.
+Choices about which images and labels we use, and how we split them.
 
-## Front-on (PA) images only, for now
+## Front-on (PA) images only
 
 X-rays are taken from different angles. PA (back to front, patient standing) is the
 standard view. AP (front to back) is mostly taken with portable machines on patients in
@@ -13,7 +12,7 @@ the disease.
 The cost is data: CheXpert is mostly AP, so PA-only leaves it with about 29k images
 (vs. 67k for NIH and 91k for PadChest).
 
-**Revisit** once we pick the target site.
+Settled: every experiment uses PA images only, with every hospital as a target in turn.
 
 ## Same random patient-level split for every dataset
 
@@ -90,9 +89,13 @@ We keep Pneumonia on purpose as the rare, hard case: rare diseases are where cal
 matters most, and inconsistent labels between hospitals are part of the generalization
 problem we're studying. Its results are noisier, with wider confidence intervals.
 
-## PadChest test set: physician-labeled images only? (Open)
+## PadChest test set: all images, not only physician-labeled ones
 
 About a quarter of PadChest's labels were assigned by physicians; the rest came from a
-model trained on those. If PadChest is our target site, testing only on the
-physician-labeled images gives cleaner labels. The code supports this
-(`padchest_physician_test=True`) but it's off for now.
+model trained on those. Testing only on the physician-labeled images would give cleaner
+labels. The code supports this (`padchest_physician_test=True`), but every experiment kept
+it off, so all PadChest results use the full test set, with the same patient-level split as
+the other datasets.
+
+The cost: most PadChest test labels come from a model, not a physician, so they're noisier,
+and PadChest scores carry some label error that the physician-labeled subset wouldn't.

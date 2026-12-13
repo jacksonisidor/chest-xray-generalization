@@ -1,7 +1,6 @@
 # Training decisions
 
-Choices about how we train our own models (Experiments 2, 3, and 4). Items marked **Open**
-still need to be settled.
+Choices about how we train our own models (Experiments 2, 3, and 4).
 
 ## PadChest is the first target site, and we rotate to the others
 
@@ -65,12 +64,17 @@ We stop based on validation loss, not AUROC: a validation piece of 20 images may
 Pneumonia cases at all, which makes AUROC undefined. Loss is always defined, and it also
 penalizes bad calibration.
 
-## Main comparison: 1,000 target images, 3 samples (Open)
+## Main comparison: 1,000 target images, 3 samples
 
 Experiment 2 compares the strategies at one target sample size, 1,000 images (about 1.5%
 of PadChest's training images). Results with so few images depend on which images were
 drawn, so we repeat every strategy that uses target data with 3 different samples.
-Source-only uses no target images, so it's trained once per target.
+Source-only uses no target images, so it's trained once per target. Experiments 3 and 4 use
+the same 3 samples.
+
+The cost: 3 samples give only a rough idea of how much results vary between samples, and
+training each source model once means we don't measure how much a second training run would
+change it. Small differences between strategies may be due to chance.
 
 ## Data-needed curves: 100 to all target images, without combined
 

@@ -54,6 +54,11 @@ from the bucket into its temporary session storage, which is deleted when the se
 
 `scripts/prepare_data.py` is how the bucket's images were made from the original downloads.
 
+The bucket was on a Google Cloud free trial that ended December 10, 2026. If it's no longer
+available, Experiments 1-4 can't be rerun from it: the images would have to be downloaded
+from the original sources and shrunk with `scripts/prepare_data.py`. Everything else (the
+notebooks and Experiment 5) works from the results committed here.
+
 The labels ship with torchxrayvision, so only the images need to be downloaded. The images
 aren't needed to look at the results or rerun Experiment 5 (see below).
 

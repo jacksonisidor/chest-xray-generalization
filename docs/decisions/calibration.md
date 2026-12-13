@@ -1,8 +1,7 @@
 # Calibration decisions
 
 Choices about Experiment 5: how well models' probabilities hold up at a new hospital, and
-whether a small labeled sample from that hospital can correct them. Items marked **Open**
-still need to be settled.
+whether a small labeled sample from that hospital can correct them.
 
 ## What recalibration is
 
@@ -118,8 +117,12 @@ Pneumonia: 0.003 with equal-width bins, 0.008 with equal-count). The conclusions
 depend on the choice: the medians move by 0.004 or less, and every comparison in the
 notebook comes out the same way with either.
 
-## Uncertainty: spread across draws, for now (Open)
+## Uncertainty: spread across draws only
 
 The spread across the 20 draws shows how much results depend on which images were sampled.
-It doesn't include uncertainty from the evaluation set itself. Patient-level bootstrap
-intervals (as in Experiment 1) could be added for the main 1,000-image comparison.
+It doesn't include uncertainty from the evaluation set itself: we didn't add patient-level
+bootstrap intervals (as in Experiment 1) to Experiment 5's results.
+
+The cost: Experiment 5's numbers have no confidence intervals for the evaluation set, so
+small differences between methods, especially for rare diseases like Pneumonia, may be due to
+chance.
