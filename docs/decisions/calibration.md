@@ -117,12 +117,35 @@ Pneumonia: 0.003 with equal-width bins, 0.008 with equal-count). The conclusions
 depend on the choice: the medians move by 0.004 or less, and every comparison in the
 notebook comes out the same way with either.
 
-## Uncertainty: spread across draws only
+## Uncertainty: draws for the sample, a paired bootstrap for the evaluation patients
 
-The spread across the 20 draws shows how much results depend on which images were sampled.
-It doesn't include uncertainty from the evaluation set itself: we didn't add patient-level
-bootstrap intervals (as in Experiment 1) to Experiment 5's results.
+Two things could make a result come out differently: which images the correction was fit on,
+and which patients are in the evaluation set.
 
-The cost: Experiment 5's numbers have no confidence intervals for the evaluation set, so
-small differences between methods, especially for rare diseases like Pneumonia, may be due to
-chance.
+- **The sample:** the spread across the 20 draws.
+- **The evaluation patients:** `experiments/calibration_bootstrap.py` resamples each test set's
+  evaluation patients 1,000 times (whole patients, as in Experiment 1's intervals) and recomputes
+  each main statistic on every resample. The fitted corrections stay fixed. Intervals are the
+  2.5th to 97.5th percentiles. Results are in `results/calibration/bootstrap/`, and
+  `notebooks/calibration.ipynb`, section 8, reads them.
+
+Every model and method at a hospital is scored on the same resamples, so a difference between
+two of them is paired, and we judge comparisons by whether the interval of the difference
+excludes 0. That's the right test here: both sides are scored on the same patients, so most of
+the evaluation set's luck cancels out, and two separate intervals that overlap can still hide a
+clear difference.
+
+We bootstrap only the comparisons the notebook and slides quote, not every row of every
+`metrics.csv`: Experiment 1's models (no correction, rate matching, and Platt, at 250 and 1,000
+images), Experiment 2's source only plus a correction against fine-tuning, and Experiment 4's
+spread between pretraining sets.
+
+The costs:
+
+- **ECE is biased upward on resamples.** It adds up absolute gaps, so the extra noise in a
+  resample tends to raise it. For an ECE near 0 the interval sits mostly above the estimate,
+  and in 9 of 207 cases it sits entirely above it. Differences are less affected, since both
+  sides are raised alike.
+- **Not every source of variation is covered.** The intervals leave out variation from
+  retraining a model (each source model was trained once) and from the pool/evaluation split
+  itself, which is fixed.

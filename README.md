@@ -21,7 +21,7 @@ diseases: Effusion, Cardiomegaly, and Pneumonia.
 | 2 | What's the best way to train for a new hospital with 1,000 of its images? | `experiments/strategies.py` | `results/strategies/` | `notebooks/strategies.ipynb` |
 | 3 | How many images from the new hospital are needed? | `experiments/strategies.py` (with `--n`) | `results/data_needed/` | `notebooks/data_needed.ipynb` |
 | 4 | Does the size or the diversity of the other hospitals' data matter more? | `experiments/strategies.py` (with `--sources`, `--source-size`) | `results/pretraining/` | `notebooks/pretraining.ipynb` |
-| 5 | Can a small labeled sample correct a model's probabilities without retraining? | `experiments/calibration.py` | `results/calibration/` | `notebooks/calibration.ipynb` |
+| 5 | Can a small labeled sample correct a model's probabilities without retraining? | `experiments/calibration.py`, `experiments/calibration_bootstrap.py` | `results/calibration/` | `notebooks/calibration.ipynb` |
 
 Each hospital takes a turn as the new hospital (the "target"), with the other two as the
 sources. Why we made each choice is in `docs/decisions/`.
@@ -89,7 +89,9 @@ chest-xray-generalization/
 ├── experiments/            one script per experiment, run with `python -m experiments.<name>`
 │   ├── cross_site.py       Experiment 1
 │   ├── strategies.py       Experiments 2, 3, and 4 (the training strategies)
-│   └── calibration.py      Experiment 5
+│   ├── calibration.py      Experiment 5
+│   └── calibration_bootstrap.py
+│                           Experiment 5's confidence intervals over the evaluation patients
 ├── notebooks/
 │   ├── kaggle_run.ipynb    runs Experiments 2, 3, or 4 on Kaggle's free GPU
 │   ├── cross_site.ipynb    Experiment 1 analysis and figures
@@ -128,7 +130,8 @@ results/
     ├── cross_site/                     Experiment 5 on Experiment 1's models
     ├── strategies/<target>/            ... on Experiment 2's models
     ├── data_needed/<target>/n<size>/   ... on Experiment 3's models
-    └── pretraining/<target>/<set>/     ... on Experiment 4's models
+    ├── pretraining/<target>/<set>/     ... on Experiment 4's models
+    └── bootstrap/                      confidence intervals for the main comparisons
 ```
 
 Trained model weights (`*.pt`) are too large to commit, so they're not in the repo.
@@ -219,6 +222,13 @@ python -m experiments.calibration --predictions results/data_needed/pc/n100/pred
 # Experiment 4's models, for each target and pretraining set
 python -m experiments.calibration --predictions results/pretraining/pc/both_20k/predictions \
     --tests pc --out results/calibration/pretraining/pc/both_20k
+```
+
+Then the confidence intervals: this resamples each evaluation set's patients 1,000 times for the
+main comparisons (under a minute), and writes `results/calibration/bootstrap/`:
+
+```bash
+python -m experiments.calibration_bootstrap
 ```
 
 ### Running on Kaggle

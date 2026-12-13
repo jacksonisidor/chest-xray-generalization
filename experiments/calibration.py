@@ -31,7 +31,8 @@ images from both sources:
 
 (likewise nih_20k and chex_20k for PadChest, and the sets for nih and chex).
 
-notebooks/calibration.ipynb reads all of these.
+notebooks/calibration.ipynb reads all of these. experiments/calibration_bootstrap.py then adds
+bootstrap intervals over the evaluation patients for the main comparisons.
 
 Every predictions file for a test set, <model>_on_<test>.csv, is used unless --models picks
 some. The split and samples depend only on the test set and the seeds, so both commands use
